@@ -38,6 +38,21 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Apply Kotlin compatibility fix
+        run: |
+          FILE="$PROJECT_DIR/app/src/main/java/com/drdisagree/xmorphclock/engine/ClockFaceView.kt"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/drdisagree/xmorphclock/engine/ClockFaceView.kt"
+          s = p.read_text()
+          old = "        imagePaint.alpha = OPAQUE\n"
+          new = "        imagePaint.alpha = OPAQUE.toInt()\n"
+          if s.count(old) != 1:
+              raise SystemExit(f"Expected exactly one target line, found {s.count(old)}")
+          p.write_text(s.replace(old, new))
+          print(f"Patched {p}")
+          PY
       - name: Build debug APK
         run: |
           chmod +x "$PROJECT_DIR/gradlew"
